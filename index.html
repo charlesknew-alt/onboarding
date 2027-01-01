@@ -177,6 +177,39 @@ input.has-error, select.has-error { border-color: var(--error) !important; }
           </div>
           <div class="field-error" id="err-declaration">Please select your starter declaration</div>
         </div>
+        <div class="field">
+          <label>Student loan plan</label>
+          <div class="select-wrap">
+            <select id="studentLoanPlan">
+              <option value="none" selected>None</option>
+              <option value="1">Plan 1</option>
+              <option value="2">Plan 2</option>
+              <option value="4">Plan 4</option>
+              <option value="5">Plan 5</option>
+            </select>
+          </div>
+          <div class="field-hint">Leave as None if you are not repaying a student loan</div>
+        </div>
+        <div class="field">
+          <label>Postgraduate loan</label>
+          <div class="radio-group" style="flex-direction:row;gap:10px;">
+            <div class="radio-option" id="pgLoanNo" onclick="selectPgLoan(false)" style="flex:1;"><input type="radio" name="pgloan" value="no"><div class="radio-dot"></div><div class="radio-text"><strong>No</strong></div></div>
+            <div class="radio-option" id="pgLoanYes" onclick="selectPgLoan(true)" style="flex:1;"><input type="radio" name="pgloan" value="yes"><div class="radio-dot"></div><div class="radio-text"><strong>Yes</strong></div></div>
+          </div>
+        </div>
+        <div class="field">
+          <label>Do you have a P45 from your last job?</label>
+          <div class="radio-group" style="flex-direction:row;gap:10px;">
+            <div class="radio-option" id="p45No" onclick="selectP45(false)" style="flex:1;"><input type="radio" name="p45" value="no"><div class="radio-dot"></div><div class="radio-text"><strong>No</strong></div></div>
+            <div class="radio-option" id="p45Yes" onclick="selectP45(true)" style="flex:1;"><input type="radio" name="p45" value="yes"><div class="radio-dot"></div><div class="radio-text"><strong>Yes</strong></div></div>
+          </div>
+        </div>
+        <div id="p45Extra" style="display:none;">
+          <div class="field-row">
+            <div class="field"><label>Previous taxable pay (P45)</label><input type="text" id="p45TaxablePay" placeholder="e.g. 4500.00" inputmode="decimal"><div class="field-error" id="err-p45TaxablePay">Enter the figure from your P45</div></div>
+            <div class="field"><label>Tax paid to date (P45)</label><input type="text" id="p45TaxPaid" placeholder="e.g. 320.00" inputmode="decimal"><div class="field-error" id="err-p45TaxPaid">Enter the tax paid from your P45</div></div>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -207,6 +240,24 @@ var APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwcE86RmdBYqgYESA
 
 var connecteamId = '';
 var selectedDecl = '';
+var selectedPgLoan = false;
+var selectedHasP45 = false;
+
+function selectPgLoan(yes) {
+  selectedPgLoan = !!yes;
+  document.getElementById('pgLoanYes').classList.toggle('selected', selectedPgLoan);
+  document.getElementById('pgLoanNo').classList.toggle('selected', !selectedPgLoan);
+}
+function selectP45(yes) {
+  selectedHasP45 = !!yes;
+  document.getElementById('p45Yes').classList.toggle('selected', selectedHasP45);
+  document.getElementById('p45No').classList.toggle('selected', !selectedHasP45);
+  document.getElementById('p45Extra').style.display = selectedHasP45 ? 'block' : 'none';
+  if (!selectedHasP45) {
+    clearErr('p45TaxablePay');
+    clearErr('p45TaxPaid');
+  }
+}
 
 // ── INIT — read pre-filled data from URL query params ──
 window.onload = function() {
@@ -403,6 +454,21 @@ function validate() {
   });
   clearErr('declaration');
   if (!selectedDecl) { showErr('declaration'); ok = false; }
+  clearErr('p45TaxablePay');
+  clearErr('p45TaxPaid');
+  if (selectedHasP45) {
+    if (!get('p45TaxablePay')) { showErr('p45TaxablePay'); ok = false; }
+    if (!get('p45TaxPaid')) { showErr('p45TaxPaid'); ok = false; }
+  }
+  // Default postgraduate / P45 radios if untouched
+  if (!document.getElementById('pgLoanYes').classList.contains('selected') &&
+      !document.getElementById('pgLoanNo').classList.contains('selected')) {
+    selectPgLoan(false);
+  }
+  if (!document.getElementById('p45Yes').classList.contains('selected') &&
+      !document.getElementById('p45No').classList.contains('selected')) {
+    selectP45(false);
+  }
   return ok;
 }
 
@@ -444,6 +510,11 @@ function submitForm() {
     dob: fromISODate(get('dob')),
     gender: get('gender'),
     starterDeclaration: selectedDecl,
+    studentLoanPlan: get('studentLoanPlan') || 'none',
+    postgraduateLoan: selectedPgLoan ? 'yes' : 'no',
+    hasP45: selectedHasP45 ? 'yes' : 'no',
+    p45TaxablePay: selectedHasP45 ? get('p45TaxablePay') : '',
+    p45TaxPaid: selectedHasP45 ? get('p45TaxPaid') : '',
     // Additional fields for completeness
     firstName: get('firstName'),
     lastName: get('lastName'),
